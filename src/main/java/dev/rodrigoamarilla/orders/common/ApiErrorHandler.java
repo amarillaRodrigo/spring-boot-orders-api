@@ -11,10 +11,12 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Renders every error as RFC 9457 {@code application/problem+json} with a stable machine-readable
@@ -53,6 +55,25 @@ public class ApiErrorHandler {
         problem.setTitle(HttpStatus.BAD_REQUEST.getReasonPhrase());
         problem.setProperty("code", "validation_failed");
         problem.setProperty("errors", errors);
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ProblemDetail handleUnknownPath(NoResourceFoundException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "The requested resource does not exist");
+        problem.setTitle(HttpStatus.NOT_FOUND.getReasonPhrase());
+        problem.setProperty("code", "not_found");
+        problem.setProperty("timestamp", Instant.now());
+        return problem;
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ProblemDetail handleUnsupportedMethod(HttpRequestMethodNotSupportedException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.METHOD_NOT_ALLOWED,
+                "Method " + exception.getMethod() + " is not supported for this path");
+        problem.setTitle(HttpStatus.METHOD_NOT_ALLOWED.getReasonPhrase());
+        problem.setProperty("code", "method_not_allowed");
         problem.setProperty("timestamp", Instant.now());
         return problem;
     }

@@ -14,10 +14,10 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findByCustomerId(UUID customerId, Pageable pageable);
 
     @Query("""
-            select distinct order from Order order
-            left join fetch order.items item
+            select distinct o from Order o
+            left join fetch o.items item
             left join fetch item.product
-            where order.id = :id
+            where o.id = :id
             """)
     Optional<Order> findWithItemsById(@Param("id") UUID id);
 }
